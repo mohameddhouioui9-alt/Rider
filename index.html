@@ -182,42 +182,42 @@
         }
 
         function renderList() {
-            const listDiv = document.getElementById('routeList');
-            const completedCount = stops.filter(s => s.completed).length;
-            const percent = stops.length ? Math.round((completedCount / stops.length) * 100) : 0;
-            
-            document.getElementById('progressBar').style.width = percent + '%';
-            document.getElementById('progressStats').innerText = `${percent}% Completato`;
-            document.getElementById('stopCount').innerText = `${completedCount}/${stops.length} Consegne`;
+    const listDiv = document.getElementById('routeList');
+    const completedCount = stops.filter(s => s.completed).length;
+    const percent = stops.length ? Math.round((completedCount / stops.length) * 100) : 0;
+    
+    document.getElementById('progressBar').style.width = percent + '%';
+    document.getElementById('progressStats').innerText = `${percent}% Completato`;
+    document.getElementById('stopCount').innerText = `${completedCount}/${stops.length} Consegne`;
 
-            if (stops.length === 0) {
-                listDiv.innerHTML = `<div class="text-center py-12 opacity-20 italic text-sm border-2 border-dashed border-zinc-800 rounded-3xl">Inserisci la prima consegna per Parma</div>`;
-                return;
-            }
+    if (stops.length === 0) {
+        listDiv.innerHTML = `<div class="text-center py-12 opacity-20 italic text-sm border-2 border-dashed border-zinc-800 rounded-3xl">Inserisci la prima consegna per Parma</div>`;
+        return;
+    }
 
-            listDiv.innerHTML = stops.map((stop, index) => {
-                // Fixed the URL encoding here for Google Maps
-                const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.addr + ", Parma")}`;
-                return `
-                    <div class="flex items-center gap-4 p-4 bg-zinc-950/40 border border-zinc-800/50 rounded-2xl transition-all ${stop.completed ? 'done-item' : ''}">
-                        <input type="checkbox" ${stop.completed ? 'checked' : ''} onchange="toggleDone(${index})" 
-                            class="w-6 h-6 rounded-full border-2 border-orange-500 bg-zinc-900 accent-orange-500 cursor-pointer">
-                        
-                        <div class="flex-1 min-w-0" onclick="toggleDone(${index})">
-                            <span class="text-xs font-black text-orange-500">${stop.time}</span>
-                            <p class="text-zinc-100 font-bold truncate text-sm">${stop.addr}</p>
-                        </div>
+    listDiv.innerHTML = stops.map((stop, index) => {
+        // FIXED URL ENCODING BELOW
+        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.addr + ", Parma")}`;
+        return `
+            <div class="flex items-center gap-4 p-4 bg-zinc-950/40 border border-zinc-800/50 rounded-2xl transition-all ${stop.completed ? 'done-item' : ''}">
+                <input type="checkbox" ${stop.completed ? 'checked' : ''} onchange="toggleDone(${index})" 
+                    class="w-6 h-6 rounded-full border-2 border-orange-500 bg-zinc-900 accent-orange-500 cursor-pointer">
+                
+                <div class="flex-1 min-w-0" onclick="toggleDone(${index})">
+                    <span class="text-xs font-black text-orange-500">${stop.time}</span>
+                    <p class="text-zinc-100 font-bold truncate text-sm">${stop.addr}</p>
+                </div>
 
-                        <div class="flex gap-2">
-                            <a href="${mapUrl}" target="_blank" class="bg-zinc-800 text-orange-500 p-3 rounded-xl hover:bg-orange-600 hover:text-white">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
-                            </a>
-                            <button onclick="deleteStop(${index})" class="text-zinc-600 hover:text-red-500 p-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                            </button>
-                        </div>
-                    </div>`;
-            }).join('');
+                <div class="flex gap-2">
+                    <a href="${mapUrl}" target="_blank" class="bg-zinc-800 text-orange-500 p-3 rounded-xl hover:bg-orange-600 hover:text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+                    </a>
+                    <button onclick="deleteStop(${index})" class="text-zinc-600 hover:text-red-500 p-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+            </div>`;
+    }).join('');
         }
 
         renderList();

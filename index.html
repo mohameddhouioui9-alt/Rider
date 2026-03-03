@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Picasso Rider</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Scrollbar personalizzata arancione */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #18181b; }
+        ::-webkit-scrollbar-thumb { background: #f97316; border-radius: 10px; }
+
+        .done-item { opacity: 0.3; filter: grayscale(1); transition: all 0.3s ease; }
+        .progress-transition { transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        #suggestions {
+            position: absolute;
+            z-index: 50;
+            width: 100%;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            border-radius: 0.75rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Sfondo Pizza in alto */
+        .bg-pizza {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 45vh;
+            background-image: url('https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&q=80&w=1000');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.2;
+            mask-image: linear-gradient(to bottom, black, transparent);
+            -webkit-mask-image: linear-gradient(to bottom, black, transparent);
+            z-index: -1;
+        }
+
+        /* Animazione Auto in basso */
+        .delivery-footer {
+            margin-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0.6;
+            padding-bottom: 3rem;
+        }
+        
+        .car-graphic {
+            width: 180px;
+            filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.4));
+            animation: drive 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes drive {
+            from { transform: translateX(-15px); }
+            to { transform: translateX(15px); }
+        }
+    </style>
+</head>
+<body class="bg-black p-4 min-h-screen font-sans text-white flex flex-col items-center">
+
+    <!-- Sfondo Pizza -->
+    <div class="bg-pizza"></div>
+
+    <div class="w-full max-w-md bg-zinc-900/90 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-zinc-800 my-4 relative z-10">
+        
+        <!-- Intestazione -->
+        <header class="bg-orange-600 p-6 text-white shadow-lg">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h1 class="text-3xl font-black italic tracking-tighter leading-none">PICASSO</h1>
+                    <p class="text-[10px] font-bold tracking-[0.4em] uppercase opacity-90">RIDER DISPATCH</p>
+                </div>
+                <button onclick="clearAll()" class="text-[10px] bg-black/30 hover:bg-red-600 px-3 py-1 rounded-full transition-all uppercase font-bold border border-white/20">Reset</button>
+            </div>
+            
+            <!-- Barra di Progresso -->
+            <div class="bg-orange-900/50 rounded-full h-2 w-full mb-1">
+                <div id="progressBar" class="bg-white h-full rounded-full progress-transition" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between items-center">
+                <p id="progressStats" class="text-[10px] uppercase font-bold tracking-widest">0% Completato</p>
+                <p id="stopCount" class="text-[10px] uppercase font-bold opacity-70">0 consegne</p>
+            </div>
+        </header>
+
+        <div class="p-6">
+            <!-- Sezione Input -->
+            <div class="bg-zinc-800/80 p-4 rounded-2xl mb-6 border border-zinc-700 shadow-xl relative">
+                
+                <!-- Input Indirizzo con Suggerimenti -->
+                <div class="relative mb-3">
+                    <label class="text-[10px] font-bold text-orange-500 uppercase mb-1 block">Indirizzo di Consegna</label>
+                    <input id="addr" type="text" placeholder="Cerca indirizzo..." 
+                        autocomplete="off"
+                        oninput="debouncedSearch(this.value)"
+                        onkeypress="handleKey(event)"
+                        class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-white placeholder-zinc-600 transition-all">
+                    
+                    <!-- Lista Suggerimenti -->
+                    <div id="suggestions" class="hidden mt-1"></div>
+                </div>
+
+                <div class="flex gap-2">
+                    <div class="flex-1">
+                        <label class="text-[10px] font-bold text-orange-500 uppercase mb-1 block">Orario Arrivo</label>
+                        <input id="time" type="time" class="w-full p-3 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none text-white transition-all">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="addStop()" class="bg-orange-600 hover:bg-orange-500 text-white px-6 h-[48px] rounded-xl font-black transition-all active:scale-95 shadow-lg shadow-orange-900/40 uppercase text-xs">Aggiungi</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista Percorso -->
+            <div id="routeList" class="space-y-3">
+                <!-- Gli elementi verranno inseriti qui -->
+            </div>
+
+            <!-- Grafica Finale (Auto/Rider) -->
+            <div class="delivery-footer">
+                <img src="https://cdn-icons-png.flaticon.com/512/7544/7544991.png" alt="Auto Consegne" class="car-graphic">
+                <p class="text-[10px] font-bold text-orange-500/50 tracking-[0.5em] uppercase mt-4">Buon Viaggio</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stops = JSON.parse(localStorage.getItem('picassoStops')) || [];
+        let searchTimeout;
+
+        renderList();
+
+        // Suggerimenti Indirizzi (Photon API)
+        function debouncedSearch(query) {
+            clearTimeout(searchTimeout);
+            const container = document.getElementById('suggestions');
+            if (query.length < 3) { container.classList.add('hidden'); return; }
+
+            searchTimeout = setTimeout(() => {
+                fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`)
+                    .then(response => response.json())
+                    .then(data => displaySuggestions(data.features))
+                    .catch(err => console.log("Errore ricerca"));
+            }, 300);
+        }
+
+        function displaySuggestions(features) {
+            const container = document.getElementById('suggestions');
+            container.innerHTML = '';
+            if (!features || features.length === 0) { container.classList.add('hidden'); return; }
+
+            features.forEach(f => {
+                const p = f.properties;
+                const fullAddress = [p.name, p.street, p.city].filter(Boolean).join(', ');
+                const div = document.createElement('div');
+                div.className = "p-3 hover:bg-orange-600 hover:text-white cursor-pointer border-b border-zinc-700 text-sm text-zinc-300 transition-colors";
+                div.innerText = fullAddress;
+                div.onclick = () => selectAddress(fullAddress);
+                container.appendChild(div);
+            });
+            container.classList.remove('hidden');
+        }
+
+        function selectAddress(addr) {
+            document.getElementById('addr').value = addr;
+            document.getElementById('suggestions').classList.add('hidden');
+        }
+
+        function handleKey(e) { if (e.key === 'Enter') addStop(); }
+
+        // Core App Logic
+        function addStop() {
+            const addrInput = document.getElementById('addr');
+            const timeInput = document.getElementById('time');
+            if (!addrInput.value || !timeInput.value) return;
+
+            stops.push({ id: Date.now(), addr: addrInput.value, time: timeInput.value, completed: false });
+            stops.sort((a, b) => a.time.localeCompare(b.time));
+            addrInput.value = '';
+            timeInput.value = '';
+            saveAndRefresh();
+        }
+
+        function toggleDone(index) {
+            stops[index].completed = !stops[index].completed;
+            saveAndRefresh();
+        }
+
+        function deleteStop(index) {
+            stops.splice(index, 1);
+            saveAndRefresh();
+        }
+
+        function clearAll() {
+            if(confirm("Vuoi cancellare tutte le consegne?")) {
+                stops = [];
+                saveAndRefresh();
+            }
+        }
+
+        function saveAndRefresh() {
+            localStorage.setItem('picassoStops', JSON.stringify(stops));
+            renderList();
+        }
+
+        function renderList() {
+            const listDiv = document.getElementById('routeList');
+            const progBar = document.getElementById('progressBar');
+            const progStats = document.getElementById('progressStats');
+            const stopCount = document.getElementById('stopCount');
+            
+            if (stops.length === 0) {
+                listDiv.innerHTML = `<div class="text-center py-10 opacity-30 italic text-sm">Nessuna consegna attiva.</div>`;
+                progBar.style.width = '0%';
+                progStats.innerText = '0% Completato';
+                stopCount.innerText = '0 consegne';
+                return;
+            }
+
+            const completedCount = stops.filter(s => s.completed).length;
+            const percent = Math.round((completedCount / stops.length) * 100);
+            progBar.style.width = percent + '%';
+            progStats.innerText = `${percent}% Completato`;
+            stopCount.innerText = `${completedCount}/${stops.length} consegne`;
+
+            listDiv.innerHTML = stops.map((stop, index) => {
+                const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.addr)}`;
+                return `
+                    <div class="flex items-center gap-3 p-4 bg-zinc-950/50 border border-zinc-800 rounded-2xl ${stop.completed ? 'done-item' : ''}">
+                        <input type="checkbox" ${stop.completed ? 'checked' : ''} onchange="toggleDone(${index})" 
+                            class="w-6 h-6 rounded-full border-zinc-600 bg-zinc-900 accent-orange-600 cursor-pointer">
+                        <div class="flex-1 min-w-0" onclick="toggleDone(${index})">
+                            <span class="text-[10px] font-black text-orange-500 uppercase">${stop.time}</span>
+                            <p class="text-zinc-100 font-medium truncate leading-tight">${stop.addr}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="${mapUrl}" target="_blank" class="bg-zinc-900 text-orange-500 p-2 rounded-xl border border-zinc-700 hover:bg-orange-600 hover:text-white transition-all">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+                            </a>
+                            <button onclick="deleteStop(${index})" class="text-zinc-700 hover:text-red-500 p-2 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            </button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
